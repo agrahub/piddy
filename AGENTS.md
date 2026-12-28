@@ -2,96 +2,51 @@
 
 ## 1. Project Context
 
-- **Project Name:** [Project Name]
-- **Project Description:** [Brief project description]
+- **Project Name:** Piddy (`piddy`)
+- **Project Description:** Lightweight, zero-dependency C99 PID controller library packaged for Python (`ctypes` + pure-Python fallback), PlatformIO/Arduino, and desktop C/C++ (CMake `FetchContent` / drop-in).
 - **Project Specification:** `docs/PROJECT_SPECIFICATION.md`
 
 Before performing significant work, understand the relevant project context and existing implementation.
 
 ## 2. Documentation References
 
-Consult the following documents when relevant to the task.
-
-| Document                             | When to Consult                                                        |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `README.md`                          | Understanding the project, installation, configuration, and usage.     |
-| `docs/PROJECT_SPECIFICATION.md`      | Understanding requirements, scope, constraints, and expected behavior. |
-| `docs/PROJECT_CODING_STANDARDS.md`   | Understanding project-specific coding conventions.                     |
-| `docs/adr/`                          | Understanding existing architectural and technical decisions.          |
-| `SOFTWARE_DEVELOPMENT_GUIDELINES.md` | Understanding general software engineering principles.                 |
-
-Do not read every document indiscriminately. Consult only the information necessary for the task.
-
-If a referenced document is unavailable, do not assume its contents. Continue using available information and identify the missing reference when relevant.
+| Document                             | When to Consult                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| `README.md`                          | Understanding the project, installation, configuration, and usage.                |
+| `docs/PROJECT_SPECIFICATION.md`      | Understanding requirements, scope, constraints, and expected behavior.            |
+| `docs/PROJECT_CODING_STANDARDS.md`   | Understanding C99 and Python coding conventions.                                  |
+| `docs/piddy_methodology.md`          | Checking exact discrete PID equations, filter math, and 4-layer test definitions. |
+| `docs/adr/`                          | Understanding existing architectural and technical decisions.                     |
+| `SOFTWARE_DEVELOPMENT_GUIDELINES.md` | Understanding general software engineering principles.                            |
 
 ## 3. Task Execution Workflow
 
-For each task, follow this general workflow:
-
-### 3.1 Understand
-
-- Identify the requested outcome and scope.
-- Inspect the relevant existing implementation.
-- Consult applicable project documentation.
-- Identify dependencies, constraints, and potential impacts.
-- Clarify significant ambiguities before proceeding.
-
-### 3.2 Plan
-
-- Determine the necessary changes.
-- Identify affected files and components.
-- Consider existing implementations before introducing new ones.
-- Avoid unnecessary changes outside the requested scope.
-
-### 3.3 Implement
-
-- Follow the applicable project documentation and established conventions.
-- Preserve existing functionality unless a change is explicitly required.
-- Avoid introducing unrelated modifications.
-- Do not make assumptions about undocumented behavior when clarification is necessary.
-
-### 3.4 Verify
-
-- Run relevant tests and quality checks.
-- Inspect the resulting changes.
-- Investigate failures rather than ignoring them.
-- Verify that the implementation satisfies the requested outcome.
-
-### 3.5 Report
-
-Provide a concise completion summary containing:
-
-- Changes implemented.
-- Important files modified or created.
-- Tests and verification performed, including their results.
-- Remaining issues, assumptions, or limitations.
+1. **Understand:** Identify scope, inspect relevant files, consult applicable docs, clarify ambiguities.
+2. **Plan:** Determine minimal necessary changes and affected files.
+3. **Implement:** Follow `docs/PROJECT_CODING_STANDARDS.md` and preserve zero-dependency portability in `src/piddy.h` and `src/piddy.c`.
+4. **Verify:** Compile the C99 shared library and run Python checks in this exact order:
+   ```bash
+   uv run ruff format .
+   uv run ruff check .
+   uv run pyright .
+   uv run pytest
+   ```
+5. **Report:** Summarize changes, files touched, verification results, and any remaining issues or limitations.
 
 ## 4. Documentation and Decision Management
 
-- Consult the PSD before implementing significant changes to project requirements or scope.
-- Consult relevant ADRs before modifying established architectural decisions.
-- Create an ADR for significant new architectural or technical decisions.
-- Update the PSD when documented requirements or project scope change.
-- Update the README when project setup, configuration, or usage instructions change.
-- Follow PCS for implementation-specific coding conventions.
-
-Avoid duplicating information already maintained in other project documents.
+- Consult the PSD before changing requirements or scope.
+- Consult `docs/adr/0001-pid-math-and-packaging.md` before changing core PID math, `PIDDY_REAL`, or C symbol naming.
+- Update the PSD when requirements/scope change, and `README.md` when setup or usage changes.
+- Avoid duplicating information across documents.
 
 ## 5. Change and Operation Boundaries
 
 - Limit changes to the requested scope.
-- Do not overwrite or delete existing work without justification.
-- Do not introduce unnecessary dependencies or architectural changes.
-- Do not commit, push, publish, deploy, or perform destructive operations without explicit authorization.
-- Do not claim that an action or verification succeeded unless it was actually completed.
+- Do not add OS/hardware headers or runtime dependencies to `src/piddy.h` or `src/piddy.c`.
+- Do not commit, push, publish, deploy, or delete existing work without explicit authorization.
+- Do not claim that a check or build succeeded unless it was actually executed.
 
 ## 6. Completion Criteria
 
-A task is complete when:
-
-- The requested implementation or modification has been performed.
-- Relevant verification has been completed.
-- Necessary documentation updates have been made.
-- Remaining issues and limitations have been reported.
-
-If any of these conditions cannot be satisfied, clearly communicate what remains incomplete.
+A task is complete when requested changes are implemented, relevant C build and Python verification commands have passed, necessary docs are updated, and remaining limitations are reported.

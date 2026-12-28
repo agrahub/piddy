@@ -1,0 +1,22 @@
+{
+  "name": "piddy",
+  "version": "0.1.0",
+  "description": "Lightweight zero-dependency C99 PID controller with anti-windup, output clamping, and derivative filtering.",
+  "keywords": "pid, control, embedded, c99, controller",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/agrahub/piddy.git"
+  },
+  "authors": [
+    {
+      "name": "Agra Yuda",
+      "email": "hub.agrayuda@gmail.com"
+    }
+  ],
+  "license": "MIT",
+  "frameworks": "*",
+  "platforms": "*",
+  "export": {
+    "include": ["src/piddy.h", "src/piddy.c", "LICENSE", "README.md"]
+  }
+}

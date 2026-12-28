@@ -2,33 +2,29 @@
 
 ## 1. Document Control
 
-| Field            | Description                        |
-| ---------------- | ---------------------------------- |
-| Document Name    | Project Coding Standards           |
-| Project Name     | [Project Name]                     |
-| Document Version | [Version]                          |
-| Status           | [Draft / Active / Deprecated]      |
-| Last Updated     | [YYYY-MM-DD]                       |
-| Maintained By    | [Individual / Team / Organization] |
+| Field            | Description              |
+| ---------------- | ------------------------ |
+| Document Name    | Project Coding Standards |
+| Project Name     | Piddy (`piddy`)          |
+| Document Version | 1.0.0                    |
+| Status           | Approved                 |
+| Last Updated     | 2026-12-28               |
+| Maintained By    | Agra Yuda                |
 
 ## 2. Purpose and Scope
 
 ### 2.1 Purpose
 
-This document defines the programming conventions, implementation rules, and code quality standards specific to this project's codebase.
-
-Its purpose is to maintain consistency, readability, and maintainability across the implementation.
+Defines the programming conventions, formatting rules, and code quality standards for the `piddy` C99 core, Python wrapper, and `pytest` verification suite.
 
 ### 2.2 Applicability
 
-These standards apply to relevant implementation artifacts, including:
+Applies to:
 
-- Application source code.
-- Tests and test utilities.
-- Scripts and automation code.
-- Project-specific configuration code.
-
-Only include standards relevant to the project's actual implementation.
+- C99 source and header files (`src/piddy.h`, `src/piddy.c`).
+- Python package code (`python/piddy/`).
+- Tests (`tests/`).
+- Build and CI configuration files.
 
 ### 2.3 Relationship with Other Documents
 
@@ -36,190 +32,126 @@ Only include standards relevant to the project's actual implementation.
 | ------------------------------------ | ----------------------------------------------- |
 | `AGENTS.md`                          | Instructions and workflow for AI coding agents. |
 | `SOFTWARE_DEVELOPMENT_GUIDELINES.md` | General software engineering principles.        |
-| `PROJECT_SPECIFICATION.md`           | Project requirements and specifications.        |
+| `docs/PROJECT_SPECIFICATION.md`      | Project requirements and specifications.        |
 | `README.md`                          | Project overview, setup, and usage.             |
 | `docs/adr/`                          | Architectural and technical decision records.   |
-
-This document complements these references and does not replace their responsibilities.
 
 ## 3. General Coding Conventions
 
 ### 3.1 Naming Conventions
 
-Define naming conventions for relevant code elements.
-
-| Element            | Convention   | Example   |
-| ------------------ | ------------ | --------- |
-| Variables          | [Convention] | [Example] |
-| Constants          | [Convention] | [Example] |
-| Functions          | [Convention] | [Example] |
-| Classes            | [Convention] | [Example] |
-| Modules / Files    | [Convention] | [Example] |
-| Interfaces / Types | [Convention] | [Example] |
-| Packages           | [Convention] | [Example] |
+| Element                      | Convention                    | Example                                        |
+| ---------------------------- | ----------------------------- | ---------------------------------------------- |
+| C Struct / Types             | `snake_case` with `_t` suffix | `pid_ctrl_t`, `pid_real_t`, `pid_deriv_mode_t` |
+| C Functions                  | `pid_` prefix + `snake_case`  | `pid_init()`, `pid_update()`, `pid_reset()`    |
+| C Macros / Enum Values       | `UPPER_SNAKE_CASE`            | `PIDDY_REAL`, `PID_DERIV_MEASUREMENT`          |
+| Python Classes               | `PascalCase`                  | `PIDController`                                |
+| Python Functions / Variables | `snake_case`                  | `update()`, `prev_measurement`                 |
+| Python Constants             | `UPPER_SNAKE_CASE`            | `DEFAULT_TAU`                                  |
+| Modules / Files              | `snake_case`                  | `piddy.h`, `piddy.c`, `pid.py`, `test_pid.py`  |
 
 ### 3.2 Formatting and Style
 
-- Indentation: [Spaces / Tabs; width]
-- Maximum line length: [Value]
-- Quote style: [Single / Double]
-- Trailing commas: [Required / Optional / Prohibited]
-- Import organization: [Rules]
-- Other formatting conventions: [Rules]
+- **Indentation:** 4 spaces (both C and Python).
+- **Maximum line length:** 88 characters (enforced in Python via `ruff`).
+- **Quote style (Python):** Double quotes (managed by `ruff format`).
+- **Trailing commas / Imports (Python):** Managed by `ruff format` and `ruff check`.
 
 ### 3.3 Comments and Documentation
 
-- Document public APIs and important interfaces.
-- Explain non-obvious implementation decisions.
-- Avoid redundant comments that merely restate the code.
-- Follow the applicable language-specific documentation conventions.
-- Specify required documentation formats where applicable.
+- Document public C functions/structs and public Python classes/methods concisely (inputs, units, edge-case behavior).
+- Explain non-obvious mathematical choices (e.g., derivative-on-measurement sign, anti-windup condition) rather than restating code.
 
 ## 4. Language-Specific Standards
 
-Create a subsection for each programming language used in the project.
-
-### 4.1 [Programming Language]
+### 4.1 C (ISO C99)
 
 **Version and Compatibility**
 
-- Required language version: [Version]
-- Compatibility requirements: [Constraints]
+- Required standard: ISO C99 (`-std=c99`).
+- Compatibility: Must compile cleanly under both `gcc` (MinGW on Windows, native on Linux) and C++ compilers via `#ifdef __cplusplus extern "C" { #endif`.
 
 **Coding Conventions**
 
-- Naming conventions: [Rules]
-- Type annotations or declarations: [Rules]
-- Function and class definitions: [Rules]
-- Error handling: [Rules]
-- Documentation conventions: [Rules]
-- Language-specific implementation practices: [Rules]
+- Zero external, OS, or hardware-specific headers; include only standard C99 headers (`<stdbool.h>`, `<stddef.h>`, etc. as needed).
+- Use `pid_real_t` (backed by `PIDDY_REAL`, defaulting to `double`) for all floating-point state and parameters.
+- Guard `pid_update()` against `NULL` pointers and `dt <= 0`.
 
 **Code Quality Tools**
 
-- Linter: [Tool and configuration]
-- Formatter: [Tool and configuration]
-- Static analysis: [Tool and configuration]
-- Type checker: [Tool and configuration, if applicable]
+- Compiler warnings: `-Wall -Wextra -Wpedantic`.
 
-**Additional Rules**
+### 4.2 Python
 
-- [Project-specific language rules]
+**Version and Compatibility**
 
-### 4.2 [Additional Programming Language]
+- Package compatibility: `requires-python = ">=3.12"` (developed locally on Python 3.14).
 
-[Repeat the subsection when applicable.]
+**Coding Conventions**
+
+- Use full type annotations across public APIs and test helpers so `pyright` passes cleanly.
+- Use standard library only (`ctypes`, `math`, `pathlib`, `platform`, `enum`).
+- Keep the pure-Python fallback mathematically identical to `src/piddy.c`.
+
+**Code Quality Tools & Mandatory CI Order**
+
+1. `uv run ruff format .`
+2. `uv run ruff check .`
+3. `uv run pyright .`
+4. `uv run pytest`
+
+Configuration lives in `pyproject.toml`.
 
 ## 5. Framework and Library Conventions
 
-Define implementation conventions for frameworks and major libraries.
+### 5.1 `ctypes` Binding
 
-### 5.1 [Framework / Library]
-
-- Required usage patterns: [Rules]
-- Component or module implementation conventions: [Rules]
-- State and data management conventions: [Rules]
-- Error handling conventions: [Rules]
-- Configuration usage: [Rules]
-- Prohibited or discouraged practices: [Rules]
-
-### 5.2 [Additional Framework / Library]
-
-[Repeat the subsection when applicable.]
+- Explicitly define `.argtypes` and `.restype` for every bound C function.
+- Structure `ctypes.Structure` `_fields_` to match `pid_ctrl_t` field order and types exactly.
+- Fall back gracefully to the pure-Python implementation when the compiled shared library is not present.
 
 ## 6. Code Organization and Dependency Conventions
 
-### 6.1 Module and Component Conventions
-
-Define implementation-level conventions that complement the architecture documented in the PSD.
-
-- Keep modules and components focused on clearly defined responsibilities.
-- Maintain appropriate separation of concerns.
-- Avoid unnecessary coupling between modules.
-- Follow established project interfaces and architectural boundaries.
-- Place shared functionality according to established project conventions.
-
-### 6.2 Dependency Conventions
-
-- Prefer existing project dependencies when appropriate.
-- Avoid unnecessary or duplicate dependencies.
-- Follow established dependency boundaries and import conventions.
-- Avoid circular dependencies.
-- Justify significant new dependencies before introducing them.
+- Keep both `piddy.h` and `piddy.c` directly in `src/` (required for Arduino IDE 1.5 format, PlatformIO, and CMake).
+- Zero runtime dependencies in both C and Python.
+- Do not introduce external numerical libraries (`numpy`, `scipy`, etc.).
 
 ## 7. Error Handling and Logging Conventions
 
-Define implementation-specific practices for handling errors and recording application events.
-
-- Specify appropriate exception or error types.
-- Define consistent error propagation and handling patterns.
-- Avoid silently suppressing errors.
-- Define logging levels and message formats.
-- Use structured logging where appropriate.
-- Never expose credentials, secrets, or sensitive information in logs.
-
-Additional project-specific conventions: [Rules]
+- No `printf` or logging calls inside `src/piddy.c` (embedded-safe, zero I/O).
+- Handle invalid `dt <= 0` deterministically without mutating controller state or returning `NaN`/`Inf`.
+- In Python, raise explicit `ValueError` for invalid constructor parameters (e.g., `out_min > out_max`).
 
 ## 8. Testing Code Conventions
 
-This section defines how tests should be written and organized. Testing scope, required verification activities, and acceptance criteria are defined in the PSD.
-
-### 8.1 Test Organization
-
-- Test directory conventions: [Rules]
-- Test file naming: [Convention]
-- Test function or method naming: [Convention]
-- Test data and fixture organization: [Rules]
-
-### 8.2 Test Implementation
-
-- Define conventions for test structure and readability.
-- Specify mocking and dependency isolation practices.
-- Define test setup and teardown conventions.
-- Avoid unnecessary dependencies between individual tests.
-- Follow the project's selected testing framework conventions.
-
-### 8.3 Additional Testing Conventions
-
-[Project-specific rules]
+- Place tests in `tests/` following `test_*.py` naming (`tests/test_pid.py`).
+- Organize tests clearly across the four verification layers defined in `docs/piddy_methodology.md`:
+  1. Closed-form analytical checks.
+  2. Plant-in-the-loop stability checks.
+  3. Edge cases and safety invariants.
+  4. C–Python parity checks (`math.isclose`).
+- Keep tests deterministic and independent of external files or network access.
 
 ## 9. Project-Specific Implementation Restrictions
 
-Document coding practices that are prohibited or discouraged specifically within this project.
-
-Examples:
-
-- Avoid deprecated language or framework features.
-- Do not introduce alternative implementations of existing shared functionality without justification.
-- Avoid unnecessary global state.
-- Do not bypass established module interfaces.
-- Do not suppress static analysis warnings without justification.
-- Avoid implementation patterns known to cause compatibility or maintainability issues.
-
-Additional project-specific restrictions: [Rules]
+- Do not use the type name `pid_t` (collides with POSIX `<sys/types.h>`).
+- Do not add hardware-specific headers (`Arduino.h`, `stm32*.h`, etc.) to `src/piddy.h` or `src/piddy.c`.
+- Do not suppress `ruff` or `pyright` warnings without a brief inline justification.
 
 ## 10. Exceptions and Deviations
 
-- Deviations from these standards MUST have a clear justification.
-- Significant deviations SHOULD be documented and reviewed.
-- Temporary exceptions SHOULD include a resolution plan when applicable.
-- Approved exceptions MUST NOT violate mandatory security, legal, or organizational requirements.
+- Any deviation from these standards must be justified in the relevant PR/commit message or recorded in an ADR if architecturally significant.
 
 ## 11. References and Supporting Materials
 
-Reference relevant official documentation and existing project configuration files.
-
-| Reference                         | Description                                 |
-| --------------------------------- | ------------------------------------------- |
-| [Official Language Documentation] | Language reference.                         |
-| [Framework Documentation]         | Framework reference.                        |
-| [Linter Configuration]            | Linting rules and configuration.            |
-| [Formatter Configuration]         | Formatting rules and configuration.         |
-| [Type Checker Configuration]      | Type checking configuration, if applicable. |
-| [Other References]                | Additional supporting materials.            |
+| Reference                                 | Description                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| `pyproject.toml`                          | Authoritative `uv`, `ruff`, `pyright`, and `pytest` configuration. |
+| `docs/piddy_methodology.md`               | Mathematical formulation and four-layer verification definitions.  |
+| `docs/adr/0001-pid-math-and-packaging.md` | Rationale for C99 API, `PIDDY_REAL`, and packaging choices.        |
 
 ## 12. Document Revision History
 
-| Version | Date         | Changes          | Author   |
-| ------- | ------------ | ---------------- | -------- |
-| 1.0.0   | [YYYY-MM-DD] | Initial document | [Author] |
+| Version | Date       | Changes          | Author        |
+| ------- | ---------- | ---------------- | ------------- |
+| 1.0.0   | 2026-12-28 | Initial document | Project Owner |
