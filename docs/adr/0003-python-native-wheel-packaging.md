@@ -16,7 +16,7 @@
 | Project ID     | PRJ-005                                       |
 | Project Name   | Piddy (`piddy`)                               |
 | Decision Title | Package the Python C Backend in Native Wheels |
-| ADR Version    | 1.0.1                                         |
+| ADR Version    | 1.0.2                                         |
 | Status         | Accepted                                      |
 | Author         | Agra Yuda                                     |
 | Created Date   | 2026-12-28                                    |
@@ -113,15 +113,16 @@ The `src/piddy/` loader changes to search within its package directory. Python b
 1. Build the shared library from `src/piddy.c` during native wheel creation.
 2. Include it beside the Python modules under the installed `piddy` package.
 3. Mark native wheels as platform-specific and retain a no-native universal wheel.
-4. Configure `cibuildwheel` for CPython 3.12–3.14 and the supported OS/architecture matrix.
-5. In each wheel build, install the wheel in the test environment, assert C backend availability, then compare output and P/I/D values against `use_c=False`.
-6. Publish all artifacts through the existing release-triggered PyPI workflow.
+4. Mark native distributions as containing extension modules so setuptools places the shared library in wheel `platlib`; Linux `auditwheel` requires native binaries there.
+5. Configure `cibuildwheel` for CPython 3.12–3.14 and supported Windows, Linux, and macOS runners.
+6. In each wheel build, install the wheel in the test environment, assert C backend availability, then compare output and P/I/D values against `use_c=False`.
+7. Publish all artifacts through the existing release-triggered PyPI workflow.
 
 ## 4.2. Affected Components
 
 | Component                                  | Expected Changes                                                       |
 | ------------------------------------------ | ---------------------------------------------------------------------- |
-| `setup.py`, `pyproject.toml`               | Native library build, wheel tagging, cibuildwheel matrix and checks.   |
+| `setup.py`, `pyproject.toml`               | Native library build, `platlib` placement, wheel tagging and CI checks. |
 | `src/piddy/pid.py`                         | Package-relative library discovery and fallback behavior.              |
 | `.github/workflows/ci.yml`                 | Build and test the supported native wheel matrix on changes.           |
 | `.github/workflows/python-publish.yml`     | Build and publish universal and platform-specific distributions.       |
@@ -184,6 +185,7 @@ Revisit this decision if user demand warrants additional platforms or architectu
 | ------- | ---------- | --------- | -------------------------------------------------------- |
 | 1.0.0   | 2026-12-28 | Agra Yuda | Decision for Python native wheel packaging and fallback. |
 | 1.0.1   | 2026-12-28 | Agra Yuda | Updated the planned release version to 0.3.0.            |
+| 1.0.2   | 2026-12-28 | Agra Yuda | Required native wheel contents in `platlib` for auditwheel. |
 
 ---
 

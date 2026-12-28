@@ -9,8 +9,16 @@ from pathlib import Path
 from setuptools import find_packages, setup
 from setuptools.command.bdist_wheel import bdist_wheel
 from setuptools.command.build_py import build_py
+from setuptools.dist import Distribution
 
 ROOT = Path(__file__).parent
+
+
+class PiddyDistribution(Distribution):
+    """Use the platform library directory for wheels that bundle native code."""
+
+    def has_ext_modules(self) -> bool:
+        return os.environ.get("PIDDY_BUILD_NATIVE", "0") == "1"
 
 
 class BuildPyWithNativeLibrary(build_py):
@@ -54,6 +62,7 @@ class PlatformWheel(bdist_wheel):
 
 
 setup(
+    distclass=PiddyDistribution,
     packages=find_packages("src"),
     package_dir={"": "src"},
     include_package_data=True,

@@ -155,7 +155,7 @@ All inputs, gains, limits, and outputs are scalar real numbers (`pid_real_t` in 
 
 ## 4.1. Solution Overview
 
-A single-source C99 core (`src/piddy.h`, `src/piddy.c`) implements the mathematical specification defined in `docs/methodology.md`. Native Python wheels compile and package the shared library (`piddy.dll`, `libpiddy.so`, or `libpiddy.dylib`) inside `src/piddy/`; the loader checks that package directory and falls back seamlessly to a mathematically identical pure-Python implementation when the library is unavailable.
+A single-source C99 core (`src/piddy.h`, `src/piddy.c`) implements the mathematical specification defined in `docs/methodology.md`. Native Python wheels compile and package the shared library (`piddy.dll`, `libpiddy.so`, or `libpiddy.dylib`) inside the installed `piddy/` package using the wheel's platform library directory; the loader checks that package directory and falls back seamlessly to a mathematically identical pure-Python implementation when the library is unavailable.
 
 ## 4.2. System Architecture
 
