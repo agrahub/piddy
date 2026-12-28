@@ -33,10 +33,8 @@ jobs:
             arch: AMD64
           - os: ubuntu-latest
             arch: x86_64
-          - os: macos-15-intel
-            arch: x86_64
           - os: macos-15
-            arch: arm64
+            arch: universal2
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

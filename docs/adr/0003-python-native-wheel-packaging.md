@@ -16,7 +16,7 @@
 | Project ID     | PRJ-005                                       |
 | Project Name   | Piddy (`piddy`)                               |
 | Decision Title | Package the Python C Backend in Native Wheels |
-| ADR Version    | 1.0.2                                         |
+| ADR Version    | 1.0.3                                         |
 | Status         | Accepted                                      |
 | Author         | Agra Yuda                                     |
 | Created Date   | 2026-12-28                                    |
@@ -52,7 +52,7 @@ The C backend currently requires a separate source checkout, a compiler, and man
 
 ## 2.1. Proposed / Selected Decision
 
-Piddy will publish platform-specific Python wheels that bundle a shared library inside the installed `piddy` package. The initial native wheel matrix is Windows x64, Linux x64, macOS x64, and macOS arm64. Piddy will also publish a universal pure-Python wheel to support platforms without a native wheel. The loader will search for the native library inside the package directory and use the existing Python implementation when no compatible library is present.
+Piddy will publish platform-specific Python wheels that bundle a shared library inside the installed `piddy` package. The native wheel matrix is Windows x64, Linux x64, and one macOS universal2 wheel covering Intel and Apple Silicon. Piddy will also publish a universal pure-Python wheel to support platforms without a native wheel. The loader will search for the native library inside the package directory and use the existing Python implementation when no compatible library is present.
 
 ## 2.2. Decision Rationale
 
@@ -145,7 +145,7 @@ Publish the universal wheel and the supported native wheels together in version 
 
 ## 5.1. Validation Criteria
 
-- Native wheels are produced for Windows x64, Linux x64, macOS x64, and macOS arm64.
+- Native wheels are produced for Windows x64, Linux x64, and macOS universal2.
 - Each native wheel contains the expected shared library under `piddy/`.
 - Importing an installed native wheel reports C backend availability.
 - C backend output and P/I/D terms match the pure-Python backend within `1e-12`.
@@ -186,6 +186,7 @@ Revisit this decision if user demand warrants additional platforms or architectu
 | 1.0.0   | 2026-12-28 | Agra Yuda | Decision for Python native wheel packaging and fallback. |
 | 1.0.1   | 2026-12-28 | Agra Yuda | Updated the planned release version to 0.3.0.            |
 | 1.0.2   | 2026-12-28 | Agra Yuda | Required native wheel contents in `platlib` for auditwheel. |
+| 1.0.3   | 2026-12-28 | Agra Yuda | Combined macOS builds into a single universal2 wheel.      |
 
 ---
 

@@ -36,7 +36,7 @@
 - **Conditional integration / clamping anti-windup** and output saturation $[u_{\min}, u_{\max}]$.
 - **Per-update PID diagnostics:** Python returns `PIDResult(output, p, i, d)`; C offers `pid_update_with_terms()` while retaining `pid_update()`.
 - **Configurable precision macro** (`PIDDY_REAL`, defaulting to `double`; override with `-DPIDDY_REAL=float` for MCUs without double-precision FPUs).
-- **Python wheels** bundle the `ctypes` C backend for Windows x64, Linux x64, and macOS x64/arm64, with a universal pure-Python wheel for unsupported targets.
+- **Python wheels** bundle the `ctypes` C backend for Windows x64, Linux x64, and macOS universal2 (Intel and Apple Silicon), with a universal pure-Python wheel for unsupported targets.
 - **Transparent pure-Python fallback** when no bundled library is available; installing the universal wheel needs no compiler.
 - **Four-layer mathematically grounded `pytest` suite** (analytical, plant-in-the-loop, safety invariants, C–Python parity).
 

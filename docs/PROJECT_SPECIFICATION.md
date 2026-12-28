@@ -66,13 +66,13 @@ An MIT-licensed, CI-verified `piddy` repository ready for PyPI publication, Plat
 - Bumpless `pid_reset()` and safe handling of `dt <= 0` (no `NaN`/`Inf` propagation).
 - Python package (`src/piddy/`) with package-relative `ctypes` C binding and pure-Python fallback (`requires-python = ">=3.12"`).
 - Multi-platform packaging metadata: `CMakeLists.txt`, `library.json`, `library.properties`, `pyproject.toml`.
-- Platform-specific Python wheels bundling the C backend for Windows x64, Linux x64, and macOS x64/arm64, plus a universal pure-Python fallback wheel.
+- Platform-specific Python wheels bundling the C backend for Windows x64, Linux x64, and macOS universal2 (Intel and Apple Silicon), plus a universal pure-Python fallback wheel.
 - Four-layer mathematically grounded `pytest` suite.
 - Minimal GitHub Actions CI workflow (C compilation + `ruff format`, `ruff check`, `pyright`, `pytest`).
 
 ### In Scope (v0.3.0 Python Packaging)
 
-- Build native wheels for Windows x64, Linux x64, macOS x64, and macOS arm64.
+- Build native wheels for Windows x64, Linux x64, and one macOS universal2 wheel covering Intel and Apple Silicon.
 - Publish a universal pure-Python wheel for unsupported targets.
 - Verify native backend loading and C/Python result parity from installed wheels.
 
@@ -117,7 +117,7 @@ An MIT-licensed, CI-verified `piddy` repository ready for PyPI publication, Plat
 | FR-008 | The C core shall expose a configurable precision macro `PIDDY_REAL` (defaulting to `double`) via `typedef PIDDY_REAL pid_real_t;`.                                                                             | Medium   | Test / Inspection   |
 | FR-009 | The Python package shall expose `PIDController` backed by `ctypes` when the compiled C shared library is available and transparently fall back to a pure-Python implementation otherwise.                      | High     | Test                |
 | FR-010 | Each Python update shall return the clamped output and the resulting P, I, and D contributions; the C API shall provide these values through `pid_update_with_terms()` while retaining `pid_update()`. | High     | Test                |
-| FR-011 | Platform wheels shall bundle the C shared library inside the installed `piddy` package for Windows x64, Linux x64, and macOS x64/arm64; a universal fallback wheel shall remain available.               | High     | Installed-wheel CI  |
+| FR-011 | Platform wheels shall bundle the C shared library inside the installed `piddy` package for Windows x64, Linux x64, and macOS universal2; a universal fallback wheel shall remain available.               | High     | Installed-wheel CI  |
 
 ## 3.2. Non-Functional Requirements
 
@@ -437,6 +437,7 @@ _To be completed after v0.1.0 implementation and verification._
 | 1.0.0   | 2026-12-28 | Project Owner | Initial draft          |
 | 1.1.0   | 2026-12-28 | Project Owner | Added platform wheel packaging requirement and validation. |
 | 1.2.0   | 2026-12-28 | Project Owner | Set the native wheel release target to v0.3.0. |
+| 1.3.0   | 2026-12-28 | Project Owner | Consolidated macOS builds into one universal2 wheel job. |
 
 ---
 
