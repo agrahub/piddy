@@ -40,8 +40,11 @@ def _make_controllers(
 
 def test_pure_p_step_exact() -> None:
     for pid in _make_controllers(kp=2.5, ki=0.0, kd=0.0):
-        u = pid.update(setpoint=4.0, measurement=1.0, dt=0.01)
-        assert math.isclose(u, 7.5, rel_tol=1e-12, abs_tol=1e-12)
+        result = pid.update(setpoint=4.0, measurement=1.0, dt=0.01)
+        assert math.isclose(result.output, 7.5, rel_tol=1e-12, abs_tol=1e-12)
+        assert result.p == 7.5
+        assert result.i == 0.0
+        assert result.d == 0.0
 
 
 def test_pure_i_constant_error_exact() -> None:
@@ -50,9 +53,23 @@ def test_pure_i_constant_error_exact() -> None:
     for pid in _make_controllers(kp=0.0, ki=3.0, kd=0.0):
         u = 0.0
         for _ in range(steps):
-            u = pid.update(setpoint=2.0, measurement=0.0, dt=dt)
+            u = pid.update(setpoint=2.0, measurement=0.0, dt=dt).output
         expected = 3.0 * (2.0 * steps * dt)
         assert math.isclose(u, expected, rel_tol=1e-12, abs_tol=1e-12)
+
+
+def test_pid_result_terms_follow_accepted_integral() -> None:
+    pid = PIDController(2.0, 1.0, 0.5, out_min=-3.0, out_max=3.0, use_c=False)
+    first = pid.update(1.0, 0.0, 0.1)
+    assert first == (2.1, 2.0, 0.1, 0.0)
+    saturated = pid.update(10.0, 0.0, 0.1)
+    assert saturated.output == 3.0
+    assert saturated.p == 20.0
+    assert saturated.i == first.i
+    assert saturated.d == 0.0
+    assert pid.update(10.0, 0.0, 0.0) == saturated
+    pid.reset()
+    assert pid.update(0.0, 0.0, 0.1) == (0.0, 0.0, 0.0, 0.0)
 
 
 def test_pure_d_ramp_on_error_and_measurement() -> None:
@@ -61,17 +78,17 @@ def test_pure_d_ramp_on_error_and_measurement() -> None:
     for pid in _make_controllers(
         kp=0.0, ki=0.0, kd=1.5, tau=0.0, deriv_mode=DerivMode.ON_ERROR
     ):
-        u0 = pid.update(setpoint=0.0, measurement=0.0, dt=dt)
+        u0 = pid.update(setpoint=0.0, measurement=0.0, dt=dt).output
         assert math.isclose(u0, 0.0, abs_tol=1e-12)
-        u1 = pid.update(setpoint=slope * dt, measurement=0.0, dt=dt)
+        u1 = pid.update(setpoint=slope * dt, measurement=0.0, dt=dt).output
         assert math.isclose(u1, 1.5 * slope, rel_tol=1e-12, abs_tol=1e-12)
 
     for pid in _make_controllers(
         kp=0.0, ki=0.0, kd=1.5, tau=0.0, deriv_mode=DerivMode.ON_MEASUREMENT
     ):
-        u0 = pid.update(setpoint=10.0, measurement=0.0, dt=dt)
+        u0 = pid.update(setpoint=10.0, measurement=0.0, dt=dt).output
         assert math.isclose(u0, 0.0, abs_tol=1e-12)
-        u1 = pid.update(setpoint=10.0, measurement=slope * dt, dt=dt)
+        u1 = pid.update(setpoint=10.0, measurement=slope * dt, dt=dt).output
         assert math.isclose(u1, -1.5 * slope, rel_tol=1e-12, abs_tol=1e-12)
 
 
@@ -82,11 +99,11 @@ def test_derivative_filter_decay_exact() -> None:
     for pid in _make_controllers(
         kp=0.0, ki=0.0, kd=1.0, tau=tau, deriv_mode=DerivMode.ON_ERROR
     ):
-        assert pid.update(0.0, 0.0, dt) == 0.0
-        u1 = pid.update(1.0, 0.0, dt)
+        assert pid.update(0.0, 0.0, dt).output == 0.0
+        u1 = pid.update(1.0, 0.0, dt).output
         expected1 = alpha * (1.0 / dt)
         assert math.isclose(u1, expected1, rel_tol=1e-12, abs_tol=1e-12)
-        u2 = pid.update(1.0, 0.0, dt)
+        u2 = pid.update(1.0, 0.0, dt).output
         expected2 = expected1 * (1.0 - alpha)
         assert math.isclose(u2, expected2, rel_tol=1e-12, abs_tol=1e-12)
 
@@ -100,7 +117,7 @@ def _simulate_first_order(
     b = 0.05
     sp = 10.0
     for _ in range(steps):
-        u = pid.update(sp, y, dt)
+        u = pid.update(sp, y, dt).output
         y = a * y + b * u
     return y
 
@@ -120,7 +137,7 @@ def _simulate_second_order_overshoot(kd: float) -> float:
     sp = 1.0
     peak = 0.0
     for _ in range(500):
-        u = pid.update(sp, x, dt)
+        u = pid.update(sp, x, dt).output
         acc = u - 4.0 * x - 0.5 * v
         v += acc * dt
         x += v * dt
@@ -139,9 +156,9 @@ def test_anti_windup_recovers_immediately() -> None:
     dt = 0.1
     for pid in _make_controllers(kp=1.0, ki=5.0, kd=0.0, out_min=-10.0, out_max=10.0):
         for _ in range(50):
-            u = pid.update(setpoint=100.0, measurement=0.0, dt=dt)
+            u = pid.update(setpoint=100.0, measurement=0.0, dt=dt).output
             assert u == 10.0
-        u_after = pid.update(setpoint=-10.0, measurement=0.0, dt=dt)
+        u_after = pid.update(setpoint=-10.0, measurement=0.0, dt=dt).output
         assert u_after < 10.0
 
 
@@ -157,7 +174,7 @@ def test_bumpless_reset_repeatability() -> None:
 def test_invalid_dt_and_nan_protection() -> None:
     for pid in _make_controllers(kp=1.0, ki=1.0, kd=1.0):
         u0 = pid.update(5.0, 2.0, 0.01)
-        assert math.isfinite(u0)
+        assert math.isfinite(u0.output)
         assert pid.update(5.0, 2.0, 0.0) == u0
         assert pid.update(5.0, 2.0, -0.1) == u0
         assert pid.update(math.nan, 2.0, 0.01) == u0
@@ -203,6 +220,7 @@ def test_c_python_parity() -> None:
             (-5.0, -5.0, 0.0),
         ]
         for sp, y, dt in inputs:
-            u_py = py_pid.update(sp, y, dt)
-            u_c = c_pid.update(sp, y, dt)
-            assert math.isclose(u_c, u_py, rel_tol=1e-12, abs_tol=1e-12)
+            result_py = py_pid.update(sp, y, dt)
+            result_c = c_pid.update(sp, y, dt)
+            for value_c, value_py in zip(result_c, result_py, strict=True):
+                assert math.isclose(value_c, value_py, rel_tol=1e-12, abs_tol=1e-12)

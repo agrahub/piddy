@@ -34,6 +34,7 @@
 - **Parallel PID formulation** with configurable derivative mode (**derivative-on-measurement** by default, or **derivative-on-error**).
 - **First-order low-pass derivative filter** ($\alpha = \frac{\Delta t}{\tau + \Delta t}$ when $\tau > 0$).
 - **Conditional integration / clamping anti-windup** and output saturation $[u_{\min}, u_{\max}]$.
+- **Per-update PID diagnostics:** Python returns `PIDResult(output, p, i, d)`; C offers `pid_update_with_terms()` while retaining `pid_update()`.
 - **Configurable precision macro** (`PIDDY_REAL`, defaulting to `double`; override with `-DPIDDY_REAL=float` for MCUs without double-precision FPUs).
 - **Python wrapper** using `ctypes` with a **transparent pure-Python fallback** (no compiler required to install).
 - **Four-layer mathematically grounded `pytest` suite** (analytical, plant-in-the-loop, safety invariants, C–Python parity).
@@ -42,7 +43,7 @@
 
 ## 3. Architecture & Methodology
 
-See [`docs/piddy_methodology.md`](docs/piddy_methodology.md) for the complete discrete equations, low-pass derivative filter derivation, conditional integration rules, and verification methodology.
+See [`docs/methodology.md`](docs/methodology.md) for the complete discrete equations, low-pass derivative filter derivation, conditional integration rules, and verification methodology.
 
 ---
 
@@ -67,7 +68,7 @@ See [`docs/piddy_methodology.md`](docs/piddy_methodology.md) for the complete di
 
 ## 6. Installation
 
-> _Note: Installation commands below are placeholders pending the v0.1.0 release._
+The package metadata targets version **0.2.0**.
 
 ### Python (PyPI)
 
@@ -78,17 +79,27 @@ pip install piddy
 ### Desktop C/C++ (CMake `FetchContent` or Drop-In)
 
 - Copy `src/piddy.h` and `src/piddy.c` directly into your project, **or**
-- Use CMake `FetchContent` pointing to the repository release tag _(snippet to be finalized at v0.1.0 release)_.
+- Use CMake `FetchContent` pointing to the repository release tag.
 
 ### Embedded (PlatformIO / Arduino)
 
-- Install via PlatformIO (`library.json`) or Arduino Library Manager (`library.properties`) _(registry links pending v0.1.0 release)_.
+- Install via PlatformIO (`library.json`) or Arduino Library Manager (`library.properties`).
 
 ---
 
 ## 7. Usage
 
-> _Usage examples will be finalized once `src/piddy.h` and `python/piddy/` are implemented in v0.1.0._
+Python `update()` returns a named four-value tuple. Existing Python callers can access the output with `.output` or index `[0]`.
+
+```python
+from piddy import PIDController
+
+pid = PIDController(kp=2.0, ki=0.5, kd=0.1, out_min=-10.0, out_max=10.0)
+result = pid.update(setpoint=5.0, measurement=2.0, dt=0.01)
+print(result.output, result.p, result.i, result.d)
+```
+
+For C, use `pid_update_with_terms()` to receive optional P/I/D output pointers. Existing code can keep calling `pid_update()` to receive only the clamped output.
 
 ---
 
@@ -141,7 +152,8 @@ uv run pytest
 
 ## 11. Roadmap
 
-- [ ] **v0.1.0:** C99 core, Python wrapper + fallback, multi-platform metadata, 4-layer `pytest` suite, minimal CI, PyPI publish.
+- [x] **v0.1.0:** C99 core, Python wrapper + fallback, multi-platform metadata, 4-layer `pytest` suite, minimal CI.
+- [ ] **v0.2.0:** Return output and P/I/D terms from Python updates; add the compatible C terms API.
 - [ ] **v0.2.0 / v2 (planned):** Optional standalone C test binary (`CTest`) and companion interactive Streamlit PID tuner app.
 
 ---

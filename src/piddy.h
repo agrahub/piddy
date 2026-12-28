@@ -63,6 +63,9 @@ typedef struct {
     piddy_real_t prev_error;
     piddy_real_t prev_deriv;
     piddy_real_t last_output;
+    piddy_real_t last_p;
+    piddy_real_t last_i;
+    piddy_real_t last_d;
     int initialized;
 } pid_ctrl_t;
 
@@ -102,6 +105,17 @@ PIDDY_API piddy_real_t pid_update(
     piddy_real_t setpoint,
     piddy_real_t measurement,
     piddy_real_t dt
+);
+
+/** Execute an update and optionally write the resulting P, I, and D terms. */
+PIDDY_API piddy_real_t pid_update_with_terms(
+    pid_ctrl_t *pid,
+    piddy_real_t setpoint,
+    piddy_real_t measurement,
+    piddy_real_t dt,
+    piddy_real_t *p_term,
+    piddy_real_t *i_term,
+    piddy_real_t *d_term
 );
 
 #ifdef __cplusplus

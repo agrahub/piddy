@@ -43,7 +43,7 @@ Applies to:
 | Element                      | Convention                    | Example                                        |
 | ---------------------------- | ----------------------------- | ---------------------------------------------- |
 | C Struct / Types             | `snake_case` with `_t` suffix | `pid_ctrl_t`, `pid_real_t`, `pid_deriv_mode_t` |
-| C Functions                  | `pid_` prefix + `snake_case`  | `pid_init()`, `pid_update()`, `pid_reset()`    |
+| C Functions                  | `pid_` prefix + `snake_case`  | `pid_init()`, `pid_update_with_terms()`, `pid_reset()` |
 | C Macros / Enum Values       | `UPPER_SNAKE_CASE`            | `PIDDY_REAL`, `PID_DERIV_MEASUREMENT`          |
 | Python Classes               | `PascalCase`                  | `PIDController`                                |
 | Python Functions / Variables | `snake_case`                  | `update()`, `prev_measurement`                 |
@@ -75,7 +75,8 @@ Applies to:
 
 - Zero external, OS, or hardware-specific headers; include only standard C99 headers (`<stdbool.h>`, `<stddef.h>`, etc. as needed).
 - Use `pid_real_t` (backed by `PIDDY_REAL`, defaulting to `double`) for all floating-point state and parameters.
-- Guard `pid_update()` against `NULL` pointers and `dt <= 0`.
+- Guard `pid_update()` and `pid_update_with_terms()` against `NULL` pointers and `dt <= 0`.
+- Keep Python `PIDResult` output order as `(output, p, i, d)` across C and fallback backends.
 
 **Code Quality Tools**
 

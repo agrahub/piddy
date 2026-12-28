@@ -53,6 +53,9 @@ PIDDY_API void pid_reset(pid_ctrl_t *pid) {
     pid->prev_error = (piddy_real_t)0.0;
     pid->prev_deriv = (piddy_real_t)0.0;
     pid->last_output = (piddy_real_t)0.0;
+    pid->last_p = (piddy_real_t)0.0;
+    pid->last_i = (piddy_real_t)0.0;
+    pid->last_d = (piddy_real_t)0.0;
     pid->initialized = 0;
 }
 
@@ -62,12 +65,27 @@ PIDDY_API piddy_real_t pid_update(
     piddy_real_t measurement,
     piddy_real_t dt
 ) {
+    return pid_update_with_terms(pid, setpoint, measurement, dt, NULL, NULL, NULL);
+}
+
+PIDDY_API piddy_real_t pid_update_with_terms(
+    pid_ctrl_t *pid,
+    piddy_real_t setpoint,
+    piddy_real_t measurement,
+    piddy_real_t dt,
+    piddy_real_t *p_term_out,
+    piddy_real_t *i_term_out,
+    piddy_real_t *d_term_out
+) {
     if (pid == NULL) {
         return (piddy_real_t)0.0;
     }
 
     if (dt <= (piddy_real_t)0.0 || !pid_is_finite(dt) ||
         !pid_is_finite(setpoint) || !pid_is_finite(measurement)) {
+        if (p_term_out != NULL) *p_term_out = pid->last_p;
+        if (i_term_out != NULL) *i_term_out = pid->last_i;
+        if (d_term_out != NULL) *d_term_out = pid->last_d;
         return pid->last_output;
     }
 
@@ -120,7 +138,13 @@ PIDDY_API piddy_real_t pid_update(
     pid->prev_error = error;
     pid->prev_deriv = filtered_deriv;
     pid->last_output = output;
+    pid->last_p = p_term;
+    pid->last_i = i_term;
+    pid->last_d = d_term;
     pid->initialized = 1;
 
+    if (p_term_out != NULL) *p_term_out = p_term;
+    if (i_term_out != NULL) *i_term_out = i_term;
+    if (d_term_out != NULL) *d_term_out = d_term;
     return output;
 }

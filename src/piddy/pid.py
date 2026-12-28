@@ -7,6 +7,7 @@ import math
 import sys
 from enum import IntEnum
 from pathlib import Path
+from typing import NamedTuple
 
 
 class DerivMode(IntEnum):
@@ -14,6 +15,15 @@ class DerivMode(IntEnum):
 
     ON_MEASUREMENT = 0
     ON_ERROR = 1
+
+
+class PIDResult(NamedTuple):
+    """Output and component contributions from one controller update."""
+
+    output: float
+    p: float
+    i: float
+    d: float
 
 
 class _CPidCtrl(ctypes.Structure):
@@ -30,6 +40,9 @@ class _CPidCtrl(ctypes.Structure):
         ("prev_error", ctypes.c_double),
         ("prev_deriv", ctypes.c_double),
         ("last_output", ctypes.c_double),
+        ("last_p", ctypes.c_double),
+        ("last_i", ctypes.c_double),
+        ("last_d", ctypes.c_double),
         ("initialized", ctypes.c_int),
     ]
 
@@ -75,6 +88,16 @@ def _load_c_library() -> ctypes.CDLL | None:
                     ctypes.c_double,
                 ]
                 lib.pid_update.restype = ctypes.c_double
+                lib.pid_update_with_terms.argtypes = [
+                    ctypes.POINTER(_CPidCtrl),
+                    ctypes.c_double,
+                    ctypes.c_double,
+                    ctypes.c_double,
+                    ctypes.POINTER(ctypes.c_double),
+                    ctypes.POINTER(ctypes.c_double),
+                    ctypes.POINTER(ctypes.c_double),
+                ]
+                lib.pid_update_with_terms.restype = ctypes.c_double
                 return lib
             except OSError:
                 return None
@@ -129,6 +152,9 @@ class PurePythonPID:
         self.prev_error = 0.0
         self.prev_deriv = 0.0
         self.last_output = 0.0
+        self.last_p = 0.0
+        self.last_i = 0.0
+        self.last_d = 0.0
         self.initialized = False
 
     def set_deriv_mode(self, mode: DerivMode) -> None:
@@ -142,17 +168,20 @@ class PurePythonPID:
         self.prev_error = 0.0
         self.prev_deriv = 0.0
         self.last_output = 0.0
+        self.last_p = 0.0
+        self.last_i = 0.0
+        self.last_d = 0.0
         self.initialized = False
 
-    def update(self, setpoint: float, measurement: float, dt: float) -> float:
-        """Execute one discrete PID update step."""
+    def update(self, setpoint: float, measurement: float, dt: float) -> PIDResult:
+        """Return output and P/I/D contributions from one update."""
         if (
             dt <= 0.0
             or not math.isfinite(dt)
             or not math.isfinite(setpoint)
             or not math.isfinite(measurement)
         ):
-            return self.last_output
+            return PIDResult(self.last_output, self.last_p, self.last_i, self.last_d)
 
         error = setpoint - measurement
         p_term = self.kp * error
@@ -194,9 +223,12 @@ class PurePythonPID:
         self.prev_error = error
         self.prev_deriv = filtered_deriv
         self.last_output = output
+        self.last_p = p_term
+        self.last_i = i_term
+        self.last_d = d_term
         self.initialized = True
 
-        return output
+        return PIDResult(output, p_term, i_term, d_term)
 
 
 class PIDController:
@@ -249,13 +281,21 @@ class PIDController:
         elif self._py_ctrl is not None:
             self._py_ctrl.reset()
 
-    def update(self, setpoint: float, measurement: float, dt: float) -> float:
-        """Execute one discrete PID update step."""
+    def update(self, setpoint: float, measurement: float, dt: float) -> PIDResult:
+        """Return output and P/I/D contributions from one update."""
         if self._c_lib is not None and self._c_state is not None:
-            return float(
-                self._c_lib.pid_update(
-                    ctypes.byref(self._c_state), setpoint, measurement, dt
-                )
+            p_term = ctypes.c_double()
+            i_term = ctypes.c_double()
+            d_term = ctypes.c_double()
+            output = self._c_lib.pid_update_with_terms(
+                ctypes.byref(self._c_state),
+                setpoint,
+                measurement,
+                dt,
+                ctypes.byref(p_term),
+                ctypes.byref(i_term),
+                ctypes.byref(d_term),
             )
+            return PIDResult(output, p_term.value, i_term.value, d_term.value)
         assert self._py_ctrl is not None
         return self._py_ctrl.update(setpoint, measurement, dt)

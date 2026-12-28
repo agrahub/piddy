@@ -109,6 +109,7 @@ An MIT-licensed, CI-verified `piddy` repository ready for PyPI publication, Plat
 | FR-007 | The controller shall safely handle $\Delta t \le 0$ without dividing by zero, mutating internal state, or propagating `NaN`/`Inf`.                                                                             | High     | Test                |
 | FR-008 | The C core shall expose a configurable precision macro `PIDDY_REAL` (defaulting to `double`) via `typedef PIDDY_REAL pid_real_t;`.                                                                             | Medium   | Test / Inspection   |
 | FR-009 | The Python package shall expose `PIDController` backed by `ctypes` when the compiled C shared library is available and transparently fall back to a pure-Python implementation otherwise.                      | High     | Test                |
+| FR-010 | Each Python update shall return the clamped output and the resulting P, I, and D contributions; the C API shall provide these values through `pid_update_with_terms()` while retaining `pid_update()`. | High     | Test                |
 
 ## 3.2. Non-Functional Requirements
 
@@ -132,8 +133,8 @@ An MIT-licensed, CI-verified `piddy` repository ready for PyPI publication, Plat
 
 ## 3.4. Interface Requirements
 
-- **C API (`src/piddy.h`):** `pid_ctrl_t`, `pid_deriv_mode_t` (`PID_DERIV_MEASUREMENT`, `PID_DERIV_ERROR`), `pid_init()`, `pid_update()`, `pid_reset()`.
-- **Python API (`python/piddy/`):** `PIDController` class mirroring the C struct configuration, `update(setpoint, measurement, dt)`, and `reset()`.
+- **C API (`src/piddy.h`):** `pid_ctrl_t`, `pid_deriv_mode_t`, `pid_init()`, output-only `pid_update()`, `pid_update_with_terms()` returning output with P/I/D through pointers, and `pid_reset()`.
+- **Python API (`src/piddy/`):** `PIDController` class; `update(setpoint, measurement, dt)` returns `PIDResult(output, p, i, d)`; `reset()`.
 - **Hardware / Communication interfaces:** N/A (pure computational library).
 
 ## 3.5. Data Requirements
@@ -211,8 +212,9 @@ On each sample step:
 | DD-004 | `PIDDY_REAL` macro defaulting to `double`        | Bit-accurate parity with Python `float` while allowing `-DPIDDY_REAL=float` on MCUs.     | `double`-only or `float`-only.                    |
 | DD-005 | `src/piddy.h` + `pid_ctrl_t` / `pid_*`           | Avoids `pid.h` filename collisions and POSIX `pid_t` symbol collisions.                  | `pid.h` / `piddy_*`.                              |
 | DD-006 | `ctypes` + pure-Python fallback                  | Guarantees compiler-free `pip install piddy` and provides a true C–Python parity target. | Compiled-C-only.                                  |
+| DD-007 | Return PID terms per update                      | Makes output diagnostics available; C output-only API remains compatible.               | Separate term getters or replacing `pid_update()`. |
 
-See `docs/adr/0001-pid-math-and-packaging.md` for formal record.
+See `docs/adr/0001-core-pid-math-api-packaging.md` for the initial architecture and `docs/adr/0002-return-pid-terms.md` for the update result API.
 
 ---
 

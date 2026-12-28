@@ -7,7 +7,7 @@ packages = ["src/piddy"]
 
 [project]
 name = "piddy"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-dependency C99 PID controller library with Python ctypes binding and pure-Python fallback."
 readme = "README.md"
 requires-python = ">=3.12"

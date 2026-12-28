@@ -3,6 +3,7 @@
 from piddy.pid import (
     DerivMode,
     PIDController,
+    PIDResult,
     PurePythonPID,
     get_backend_name,
     is_c_backend_available,
@@ -11,8 +12,9 @@ from piddy.pid import (
 __all__ = [
     "DerivMode",
     "PIDController",
+    "PIDResult",
     "PurePythonPID",
     "get_backend_name",
     "is_c_backend_available",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

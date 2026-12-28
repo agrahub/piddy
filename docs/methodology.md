@@ -35,6 +35,12 @@ At each step $k$, the controller maintains:
 The total raw control output at step $k$ is the sum of three independent terms:
 $$u_{\text{raw}, k} = P_k + I_k + D_k$$
 
+Each update exposes the clamped output and its component contributions as
+`PIDResult(output, p, i, d)` in Python. `p` is $P_k$, `i` is the accepted
+post-anti-windup integral contribution, and `d` is the filtered derivative
+contribution. C callers can use `pid_update_with_terms()` to receive these
+components through optional pointers; `pid_update()` remains output-only.
+
 ### 2.1 Proportional Term
 
 $$P_k = K_p \cdot e_k$$
@@ -72,8 +78,9 @@ $$D_k = K_d \cdot d_{\text{filt}, k}$$
 Let the unsaturated output using the candidate integral be:
 $$u_{\text{cand}, k} = P_k + K_i \cdot I_{\text{cand}, k} + D_k$$
 
-Clamp to actuator limits:
-$$u_k = \operatorname{clamp}(u_{\text{cand}, k},\; u_{\min},\; u_{\max})$$
+After deciding whether to accept the candidate integral, clamp the sum of the
+resulting components:
+$$u_k = \operatorname{clamp}(P_k + I_k + D_k,\; u_{\min},\; u_{\max})$$
 
 **Conditional Integration Rule (Clamping):**
 Accept $I_k = I_{\text{cand}, k}$ **only** if one of the following holds:
