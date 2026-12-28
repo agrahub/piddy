@@ -17,4 +17,4 @@ __all__ = [
     "get_backend_name",
     "is_c_backend_available",
 ]
-__version__ = "0.2.0"
+__version__ = "0.3.0"

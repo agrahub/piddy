@@ -6,7 +6,7 @@
 | ---------------- | ------------------------ |
 | Document Name    | Project Coding Standards |
 | Project Name     | Piddy (`piddy`)          |
-| Document Version | 1.0.0                    |
+| Document Version | 1.1.0                    |
 | Status           | Approved                 |
 | Last Updated     | 2026-12-28               |
 | Maintained By    | Agra Yuda                |
@@ -22,7 +22,7 @@ Defines the programming conventions, formatting rules, and code quality standard
 Applies to:
 
 - C99 source and header files (`src/piddy.h`, `src/piddy.c`).
-- Python package code (`python/piddy/`).
+- Python package code (`src/piddy/`).
 - Tests (`tests/`).
 - Build and CI configuration files.
 
@@ -109,7 +109,8 @@ Configuration lives in `pyproject.toml`.
 
 - Explicitly define `.argtypes` and `.restype` for every bound C function.
 - Structure `ctypes.Structure` `_fields_` to match `pid_ctrl_t` field order and types exactly.
-- Fall back gracefully to the pure-Python implementation when the compiled shared library is not present.
+- Search for the shared library relative to the installed `piddy` package and fall back gracefully when it is not present.
+- Native wheels bundle the library inside the package directory; the universal wheel remains usable without a compiler.
 
 ## 6. Code Organization and Dependency Conventions
 
@@ -126,7 +127,7 @@ Configuration lives in `pyproject.toml`.
 ## 8. Testing Code Conventions
 
 - Place tests in `tests/` following `test_*.py` naming (`tests/test_pid.py`).
-- Organize tests clearly across the four verification layers defined in `docs/piddy_methodology.md`:
+- Organize tests clearly across the four verification layers defined in `docs/methodology.md`:
   1. Closed-form analytical checks.
   2. Plant-in-the-loop stability checks.
   3. Edge cases and safety invariants.
@@ -148,11 +149,14 @@ Configuration lives in `pyproject.toml`.
 | Reference                                 | Description                                                        |
 | ----------------------------------------- | ------------------------------------------------------------------ |
 | `pyproject.toml`                          | Authoritative `uv`, `ruff`, `pyright`, and `pytest` configuration. |
-| `docs/piddy_methodology.md`               | Mathematical formulation and four-layer verification definitions.  |
-| `docs/adr/0001-pid-math-and-packaging.md` | Rationale for C99 API, `PIDDY_REAL`, and packaging choices.        |
+| `setup.py`                                | Compiles and packages the C shared library for native wheels.      |
+| `docs/methodology.md`                     | Mathematical formulation and four-layer verification definitions.  |
+| `docs/adr/0001-core-pid-math-api-packaging.md` | Rationale for C99 API, `PIDDY_REAL`, and initial packaging choices. |
+| `docs/adr/0003-python-native-wheel-packaging.md` | Rationale for Python native wheels and fallback distribution.      |
 
 ## 12. Document Revision History
 
 | Version | Date       | Changes          | Author        |
 | ------- | ---------- | ---------------- | ------------- |
 | 1.0.0   | 2026-12-28 | Initial document | Project Owner |
+| 1.1.0   | 2026-12-28 | Documented native wheel and loader standards | Project Owner |

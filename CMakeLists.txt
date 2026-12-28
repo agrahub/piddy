@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.14)
-project(piddy VERSION 0.2.0 LANGUAGES C)
+project(piddy VERSION 0.3.0 LANGUAGES C)
 
 add_library(piddy STATIC src/piddy.c)
 target_include_directories(piddy PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

@@ -36,7 +36,8 @@
 - **Conditional integration / clamping anti-windup** and output saturation $[u_{\min}, u_{\max}]$.
 - **Per-update PID diagnostics:** Python returns `PIDResult(output, p, i, d)`; C offers `pid_update_with_terms()` while retaining `pid_update()`.
 - **Configurable precision macro** (`PIDDY_REAL`, defaulting to `double`; override with `-DPIDDY_REAL=float` for MCUs without double-precision FPUs).
-- **Python wrapper** using `ctypes` with a **transparent pure-Python fallback** (no compiler required to install).
+- **Python wheels** bundle the `ctypes` C backend for Windows x64, Linux x64, and macOS x64/arm64, with a universal pure-Python wheel for unsupported targets.
+- **Transparent pure-Python fallback** when no bundled library is available; installing the universal wheel needs no compiler.
 - **Four-layer mathematically grounded `pytest` suite** (analytical, plant-in-the-loop, safety invariants, C–Python parity).
 
 ---
@@ -61,20 +62,22 @@ See [`docs/methodology.md`](docs/methodology.md) for the complete discrete equat
 
 ## 5. Prerequisites
 
-- **Python usage:** Python `>=3.12` (optional `gcc` if compiling the C shared library locally).
+- **Python usage:** Python `>=3.12`. Platform wheels include the C backend; the universal wheel uses the pure-Python fallback.
 - **C/C++ usage:** Any ISO C99 compiler (`gcc`, `clang`, AVR/ARM GCC, etc.).
 
 ---
 
 ## 6. Installation
 
-The package metadata targets version **0.2.0**.
+The package metadata targets version **0.3.0**.
 
 ### Python (PyPI)
 
 ```bash
 pip install piddy
 ```
+
+On a supported platform, the matching wheel loads the C backend from inside the installed `piddy` package. Check the selected backend with `piddy.get_backend_name()`. Unsupported platforms can use the universal wheel and transparently run the pure-Python implementation. Ordinary local builds produce the universal fallback wheel. To build a native wheel locally, set `PIDDY_BUILD_NATIVE=1` before running `uv build --wheel` and make a C compiler available.
 
 ### Desktop C/C++ (CMake `FetchContent` or Drop-In)
 
@@ -110,8 +113,9 @@ piddy/
 ├── src/
 │   ├── piddy.h            # Public C99 header (extern "C", PIDDY_REAL)
 │   └── piddy.c            # Pure C99 implementation
-├── python/
-│   └── piddy/             # ctypes wrapper + pure-Python fallback
+├── src/piddy/             # ctypes wrapper, fallback, and bundled native library in wheels
+├── setup.py               # native library build and wheel tagging
+├── MANIFEST.in            # C source and header in source distributions
 ├── tests/                 # Four-layer mathematically grounded pytest suite
 ├── docs/                  # PSD, PCS, methodology, and ADRs
 ├── CMakeLists.txt         # Desktop C/C++ support
@@ -134,7 +138,8 @@ piddy/
 | [Software Development Guidelines](SOFTWARE_DEVELOPMENT_GUIDELINES.md) | General software engineering principles.                  |
 | [Project Specification](docs/PROJECT_SPECIFICATION.md)                | Requirements, scope, architecture, and verification plan. |
 | [Project Coding Standards](docs/PROJECT_CODING_STANDARDS.md)          | C99 and Python coding conventions.                        |
-| [Mathematical & Verification Methodology](docs/piddy_methodology.md)  | Discrete PID equations and 4-layer test methodology.      |
+| [Mathematical & Verification Methodology](docs/methodology.md)        | Discrete PID equations and 4-layer test methodology.      |
+| [Native Wheel Packaging ADR](docs/adr/0003-python-native-wheel-packaging.md) | Native wheel matrix, loader behavior, and release validation. |
 | [Architecture Decision Records](docs/adr/)                            | Significant architectural and technical decisions.        |
 
 ---
@@ -153,8 +158,9 @@ uv run pytest
 ## 11. Roadmap
 
 - [x] **v0.1.0:** C99 core, Python wrapper + fallback, multi-platform metadata, 4-layer `pytest` suite, minimal CI.
-- [ ] **v0.2.0:** Return output and P/I/D terms from Python updates; add the compatible C terms API.
-- [ ] **v0.2.0 / v2 (planned):** Optional standalone C test binary (`CTest`) and companion interactive Streamlit PID tuner app.
+- [x] **v0.2.0:** Return output and P/I/D terms from Python updates; add the compatible C terms API.
+- [ ] **v0.3.0:** Package and test the C backend in supported Python wheels.
+- [ ] **v0.2.2 / v2 (planned):** Optional standalone C test binary (`CTest`) and companion interactive Streamlit PID tuner app.
 
 ---
 

@@ -14,7 +14,7 @@
 | ---------------- | ---------------------------------- |
 | Project Name     | Piddy (`piddy`)                    |
 | Project ID       | PRJ-005                            |
-| Document Version | 1.0.0                              |
+| Document Version | 1.1.0                              |
 | Document Status  | Approved                           |
 | Author           | Agra Yuda                          |
 | Created Date     | 2026-12-28                         |
@@ -42,7 +42,7 @@ There is a need for a tiny, zero-dependency, mathematically verified PID control
 ## 1.4. Objectives
 
 - Deliver a standalone, zero-dependency C99 PID core (`src/piddy.h`, `src/piddy.c`) with `extern "C"` C++ compatibility and no OS or hardware headers.
-- Provide a Python wrapper (`python/piddy/`) binding the compiled C library via `ctypes` with a transparent pure-Python fallback.
+- Provide a Python wrapper (`src/piddy/`) binding a packaged C shared library via `ctypes` with a transparent pure-Python fallback.
 - Support PyPI, PlatformIO, Arduino Library Manager, CMake `FetchContent`, and direct 2-file drop-in using minimal metadata files.
 - Verify correctness, stability, safety invariants, and C–Python parity with a four-layer mathematically grounded `pytest` suite.
 
@@ -64,16 +64,23 @@ An MIT-licensed, CI-verified `piddy` repository ready for PyPI publication, Plat
 - Output saturation clamping $[u_{\min}, u_{\max}]$ and conditional integration anti-windup.
 - Configurable numeric precision macro (`PIDDY_REAL`, defaulting to `double`).
 - Bumpless `pid_reset()` and safe handling of `dt <= 0` (no `NaN`/`Inf` propagation).
-- Python package (`python/piddy/`) with `ctypes` C binding and pure-Python fallback (`requires-python = ">=3.12"`).
+- Python package (`src/piddy/`) with package-relative `ctypes` C binding and pure-Python fallback (`requires-python = ">=3.12"`).
 - Multi-platform packaging metadata: `CMakeLists.txt`, `library.json`, `library.properties`, `pyproject.toml`.
+- Platform-specific Python wheels bundling the C backend for Windows x64, Linux x64, and macOS x64/arm64, plus a universal pure-Python fallback wheel.
 - Four-layer mathematically grounded `pytest` suite.
 - Minimal GitHub Actions CI workflow (C compilation + `ruff format`, `ruff check`, `pyright`, `pytest`).
+
+### In Scope (v0.3.0 Python Packaging)
+
+- Build native wheels for Windows x64, Linux x64, macOS x64, and macOS arm64.
+- Publish a universal pure-Python wheel for unsupported targets.
+- Verify native backend loading and C/Python result parity from installed wheels.
 
 ### Out of Scope (v0.1.0)
 
 - Domain-specific plant physics, nonlinear dynamics, or multi-stage mode-switching controllers.
 - Hardware-specific peripheral drivers (PWM, ADC, timers, interrupts).
-- Web UI / interactive visual tuner (deferred to potential v0.2.0 / v2 companion app).
+- Web UI / interactive visual tuner (deferred to potential v0.2.2 / v2 companion app).
 - Standalone C test binary / CTest (`pytest` only for v0.1.0).
 - ConanCenter or vcpkg registry PR submissions.
 
@@ -110,6 +117,7 @@ An MIT-licensed, CI-verified `piddy` repository ready for PyPI publication, Plat
 | FR-008 | The C core shall expose a configurable precision macro `PIDDY_REAL` (defaulting to `double`) via `typedef PIDDY_REAL pid_real_t;`.                                                                             | Medium   | Test / Inspection   |
 | FR-009 | The Python package shall expose `PIDController` backed by `ctypes` when the compiled C shared library is available and transparently fall back to a pure-Python implementation otherwise.                      | High     | Test                |
 | FR-010 | Each Python update shall return the clamped output and the resulting P, I, and D contributions; the C API shall provide these values through `pid_update_with_terms()` while retaining `pid_update()`. | High     | Test                |
+| FR-011 | Platform wheels shall bundle the C shared library inside the installed `piddy` package for Windows x64, Linux x64, and macOS x64/arm64; a universal fallback wheel shall remain available.               | High     | Installed-wheel CI  |
 
 ## 3.2. Non-Functional Requirements
 
@@ -147,7 +155,7 @@ All inputs, gains, limits, and outputs are scalar real numbers (`pid_real_t` in 
 
 ## 4.1. Solution Overview
 
-A single-source C99 core (`src/piddy.h`, `src/piddy.c`) implements the mathematical specification defined in `docs/piddy_methodology.md`. The Python package (`python/piddy/`) dynamically loads the compiled shared library (`.dll` / `.so` / `.dylib`) using `ctypes`; when unavailable, it falls back seamlessly to a mathematically identical pure-Python implementation.
+A single-source C99 core (`src/piddy.h`, `src/piddy.c`) implements the mathematical specification defined in `docs/methodology.md`. Native Python wheels compile and package the shared library (`piddy.dll`, `libpiddy.so`, or `libpiddy.dylib`) inside `src/piddy/`; the loader checks that package directory and falls back seamlessly to a mathematically identical pure-Python implementation when the library is unavailable.
 
 ## 4.2. System Architecture
 
@@ -163,10 +171,10 @@ flowchart TD
         CM["CMakeLists.txt (FetchContent)"]
         PIO["library.json (PlatformIO)"]
         ARD["library.properties (Arduino)"]
-        PYP["pyproject.toml (PyPI)"]
+    PYP["pyproject.toml + setup.py (PyPI wheels)"]
     end
 
-    subgraph Python["Python Package (python/piddy/)"]
+    subgraph Python["Python Package (src/piddy/)"]
         API["PIDController (__init__.py / pid.py)"]
         CT["ctypes C Backend (.dll / .so)"]
         FB["Pure-Python Fallback"]
@@ -187,7 +195,8 @@ flowchart TD
 | --------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `src/piddy.h`   | Public C99 header                                                        | Declares `pid_real_t`, `pid_deriv_mode_t`, `pid_ctrl_t`, and public API with `extern "C"` guards. |
 | `src/piddy.c`   | C99 implementation                                                       | Implements discrete parallel PID update, derivative filtering, clamping anti-windup, and reset.   |
-| `python/piddy/` | Python package                                                           | Exposes `PIDController` with `ctypes` binding and pure-Python fallback.                           |
+| `src/piddy/`    | Python package                                                           | Exposes `PIDController` with package-relative `ctypes` binding and pure-Python fallback.          |
+| `setup.py`      | Python build configuration                                               | Compiles and packages the C shared library for platform wheels; supports universal pure wheel.    |
 | `tests/`        | `pytest` suite                                                           | Executes all four mathematically grounded verification layers.                                    |
 | Metadata files  | `CMakeLists.txt`, `library.json`, `library.properties`, `pyproject.toml` | Enable zero-bloat distribution across desktop C/C++, embedded, and Python ecosystems.             |
 
@@ -225,14 +234,15 @@ See `docs/adr/0001-core-pid-math-api-packaging.md` for the initial architecture 
 | Technology / Tool     | Version                      | Purpose                                                     |
 | --------------------- | ---------------------------- | ----------------------------------------------------------- |
 | C                     | ISO C99                      | Zero-dependency core implementation.                        |
-| `gcc` (MinGW / Linux) | Latest available             | Compiling `src/piddy.c` to `.dll` / `.so`.                  |
+| `gcc` / MSVC / Clang | Platform toolchain              | Compiling `src/piddy.c` into Python platform wheels.        |
+| `cibuildwheel`        | Latest                          | Building and testing supported platform wheels in CI.       |
 | Python                | `>=3.12` (local dev: `3.14`) | Wrapper, fallback, packaging, and test execution.           |
 | `uv`                  | Latest                       | Python environment, dependency management, build & publish. |
 | `ruff`                | Latest                       | Formatting and linting (88-char line limit).                |
 | `pyright`             | Latest                       | Static type checking for Python.                            |
 | `pytest`              | Latest                       | Four-layer mathematically grounded test suite.              |
 | CMake                 | `>=3.14`                     | Desktop C/C++ `FetchContent` / `add_subdirectory` support.  |
-| GitHub Actions        | N/A                          | Minimal CI (C build + Python quality & test pipeline).      |
+| GitHub Actions        | N/A                          | C build, Python quality checks, and native wheel matrix CI.  |
 
 ## 5.2. Hardware / Physical Components
 
@@ -260,13 +270,13 @@ Iterative, test-driven solo development targeting v0.1.0 in 1–2 days.
 | ----------------- | ----------------------------------------------------------- | ------------------------------- | ----------- |
 | 1. Initialization | Docs, repo structure, metadata files, CI skeleton           | Approved docs + scaffolded repo | In Progress |
 | 2. C99 Core       | Implement `src/piddy.h` and `src/piddy.c` + build script    | Compilable `.dll` / `.so`       | Not Started |
-| 3. Python Wrapper | Implement `python/piddy/` (`ctypes` + pure-Python fallback) | Importable `piddy` package      | Not Started |
+| 3. Python Wrapper | Implement `src/piddy/` (`ctypes` + pure-Python fallback) | Importable `piddy` package      | Not Started |
 | 4. Verification   | Implement 4-layer `pytest` suite & verify CI green          | Passing tests + parity verified | Not Started |
 | 5. Release        | Validate `uv build` & `pio pkg pack`, publish v0.1.0        | PyPI + GitHub Release           | Not Started |
 
 ## 6.3. Implementation Details
 
-All discrete equations, filter formulas, anti-windup rules, and safety invariants are specified in `docs/piddy_methodology.md`.
+All discrete equations, filter formulas, anti-windup rules, and safety invariants are specified in `docs/methodology.md`.
 
 ## 6.4. Project Structure
 
@@ -284,9 +294,9 @@ piddy/
 ├── docs/
 │   ├── PROJECT_SPECIFICATION.md
 │   ├── PROJECT_CODING_STANDARDS.md
-│   ├── piddy_methodology.md
+│   ├── methodology.md
 │   └── adr/
-│       └── 0001-pid-math-and-packaging.md
+│       └── 0001-core-pid-math-api-packaging.md
 ├── .github/
 │   └── workflows/
 │       └── ci.yml
@@ -320,6 +330,7 @@ Automated four-layer verification executed via `pytest` (both locally and in Git
 | TST-006 | FR-007          | Pass `dt = 0`, `dt = -0.01`, and zero gains                                       | No division by zero, `NaN`, or `Inf` propagation                                          | Pending |
 | TST-007 | FR-001..FR-005  | Plant-in-the-loop (1st-order RC/thermal & 2nd-order mass-spring-damper)           | Zero steady-state error with $K_i>0$; higher $K_d$ lowers overshoot; disturbance rejected | Pending |
 | TST-008 | FR-009, NFR-002 | Run Layers 1–3 on both compiled C (`ctypes`) and pure-Python fallback             | `math.isclose(c_out, py_out, rel_tol=1e-12, abs_tol=1e-12)`                               | Pending |
+| TST-009 | FR-011          | Install built platform wheels and check backend availability and parity           | Backend loads from installed package; output and P/I/D match fallback at `1e-12`         | Pending |
 
 ## 7.3. Validation Criteria
 
@@ -333,7 +344,7 @@ C–Python parity tolerance: `1e-12` (`double`), `1e-5` (`float`). Static qualit
 
 | Requirement ID | Design / Component        | Implementation Reference             | Test ID                   |
 | -------------- | ------------------------- | ------------------------------------ | ------------------------- |
-| FR-001         | Core PID law              | `src/piddy.c`, `python/piddy/pid.py` | TST-001, TST-007, TST-008 |
+| FR-001         | Core PID law              | `src/piddy.c`, `src/piddy/pid.py`   | TST-001, TST-007, TST-008 |
 | FR-002         | Derivative mode           | `src/piddy.h`, `src/piddy.c`         | TST-002, TST-008          |
 | FR-003         | Init/reset guard          | `src/piddy.c`                        | TST-002, TST-005          |
 | FR-004         | Low-pass filter           | `src/piddy.c`                        | TST-003, TST-008          |
@@ -341,7 +352,8 @@ C–Python parity tolerance: `1e-12` (`double`), `1e-5` (`float`). Static qualit
 | FR-006         | Bumpless reset            | `src/piddy.c`                        | TST-005                   |
 | FR-007         | Safe `dt <= 0`            | `src/piddy.c`                        | TST-006                   |
 | FR-008         | `PIDDY_REAL` macro        | `src/piddy.h`                        | TST-008                   |
-| FR-009         | Python wrapper + fallback | `python/piddy/pid.py`                | TST-008                   |
+| FR-009         | Python wrapper + fallback | `src/piddy/pid.py`                   | TST-008                   |
+| FR-011         | Native wheel packaging    | `setup.py`, CI and release workflows | TST-009                   |
 
 ---
 
@@ -388,7 +400,7 @@ _To be completed after v0.1.0 implementation and verification._
 
 ## 10.2. Future Improvements
 
-- Interactive Streamlit PID tuner companion app (v0.2.0 / v2).
+- Interactive Streamlit PID tuner companion app (v0.2.2 / v2).
 - Optional standalone C test binary (`tests/test_piddy.c` + CTest).
 - ConanCenter / vcpkg packaging if desktop C/C++ adoption grows.
 
@@ -403,9 +415,10 @@ _To be completed after v0.1.0 implementation and verification._
 
 ## 11.2. Supporting Documents
 
-- `docs/piddy_methodology.md` — Mathematical & verification methodology.
+- `docs/methodology.md` — Mathematical & verification methodology.
 - `docs/PROJECT_CODING_STANDARDS.md` — Coding conventions.
-- `docs/adr/0001-pid-math-and-packaging.md` — Core architecture decisions.
+- `docs/adr/0001-core-pid-math-api-packaging.md` — Core architecture decisions.
+- `docs/adr/0003-python-native-wheel-packaging.md` — Native wheel packaging decision.
 
 ## 11.3. Glossary & Abbreviations
 
@@ -422,6 +435,8 @@ _To be completed after v0.1.0 implementation and verification._
 | Version | Date       | Author        | Description of Changes |
 | ------- | ---------- | ------------- | ---------------------- |
 | 1.0.0   | 2026-12-28 | Project Owner | Initial draft          |
+| 1.1.0   | 2026-12-28 | Project Owner | Added platform wheel packaging requirement and validation. |
+| 1.2.0   | 2026-12-28 | Project Owner | Set the native wheel release target to v0.3.0. |
 
 ---
 

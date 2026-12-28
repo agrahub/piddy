@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-**Piddy** implements a discrete-time, parallel-form **Proportional–Integral–Derivative (PID)** controller designed for deterministic execution in both C99 (`src/piddy.h`, `src/piddy.c`) and Python (`python/piddy/`).
+**Piddy** implements a discrete-time, parallel-form **Proportional–Integral–Derivative (PID)** controller designed for deterministic execution in both C99 (`src/piddy.h`, `src/piddy.c`) and Python (`src/piddy/`).
 
 ### Parameters & Signals
 
@@ -124,7 +124,7 @@ Otherwise, freeze the integrator: $I_k = I_{k-1}$.
    - Repeatability after `reset()`.
    - Safe handling of `dt <= 0` and zero gains (no `NaN`/`Inf`).
 4. **Layer 4 — Exact C–Python Parity:**
-   - Execute identical test vectors against both the pure-Python `PIDController` and the compiled C99 shared library (`ctypes`).
+   - Execute identical test vectors against both the pure-Python `PIDController` and the compiled C99 shared library (`ctypes`). Platform-wheel CI additionally installs the built wheel and checks that the packaged library loads and matches the fallback.
    - Assert `math.isclose(c_out, py_out, rel_tol=tol, abs_tol=tol)` where `tol = 1e-12` for `double` and `1e-5` for `float`.
 
 ---

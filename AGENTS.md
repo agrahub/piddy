@@ -15,7 +15,7 @@ Before performing significant work, understand the relevant project context and 
 | `README.md`                          | Understanding the project, installation, configuration, and usage.                |
 | `docs/PROJECT_SPECIFICATION.md`      | Understanding requirements, scope, constraints, and expected behavior.            |
 | `docs/PROJECT_CODING_STANDARDS.md`   | Understanding C99 and Python coding conventions.                                  |
-| `docs/piddy_methodology.md`          | Checking exact discrete PID equations, filter math, and 4-layer test definitions. |
+| `docs/methodology.md`                | Checking exact discrete PID equations, filter math, and 4-layer test definitions. |
 | `docs/adr/`                          | Understanding existing architectural and technical decisions.                     |
 | `SOFTWARE_DEVELOPMENT_GUIDELINES.md` | Understanding general software engineering principles.                            |
 
@@ -31,13 +31,15 @@ Before performing significant work, understand the relevant project context and 
    uv run pyright .
    uv run pytest
    ```
+   For Python packaging changes, also build a universal wheel and source distribution. `.github/workflows/ci.yml` runs the `cibuildwheel` platform matrix and must assert that installed wheels load the C backend and match pure-Python output and P/I/D terms.
 5. **Report:** Summarize changes, files touched, verification results, and any remaining issues or limitations.
 
 ## 4. Documentation and Decision Management
 
 - Consult the PSD before changing requirements or scope.
-- Consult `docs/adr/0001-pid-math-and-packaging.md` before changing core PID math, `PIDDY_REAL`, or C symbol naming.
+- Consult `docs/adr/0001-core-pid-math-api-packaging.md` before changing core PID math, `PIDDY_REAL`, or C symbol naming.
 - Update the PSD when requirements/scope change, and `README.md` when setup or usage changes.
+- Update `docs/adr/` when making a significant packaging decision; keep the documented wheel matrix and package-relative loader behavior consistent across the README, PSD, coding standards, and workflows.
 - Avoid duplicating information across documents.
 
 ## 5. Change and Operation Boundaries

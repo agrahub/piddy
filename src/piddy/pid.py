@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ctypes
 import math
-import sys
 from enum import IntEnum
 from pathlib import Path
 from typing import NamedTuple
@@ -49,13 +48,12 @@ class _CPidCtrl(ctypes.Structure):
 
 def _load_c_library() -> ctypes.CDLL | None:
     """Attempt to locate and load the compiled C99 shared library."""
-    src_dir = Path(__file__).resolve().parent.parent
-    if sys.platform.startswith("win"):
-        candidates = [src_dir / "piddy.dll"]
-    elif sys.platform == "darwin":
-        candidates = [src_dir / "libpiddy.dylib"]
-    else:
-        candidates = [src_dir / "libpiddy.so"]
+    package_dir = Path(__file__).resolve().parent
+    candidates = [
+        package_dir / "piddy.dll",
+        package_dir / "libpiddy.so",
+        package_dir / "libpiddy.dylib",
+    ]
 
     for path in candidates:
         if path.exists():

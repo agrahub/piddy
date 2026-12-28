@@ -1,6 +1,6 @@
 {
   "name": "piddy",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Lightweight zero-dependency C99 PID controller with anti-windup, output clamping, and derivative filtering.",
   "keywords": "pid, control, embedded, c99, controller",
   "repository": {
