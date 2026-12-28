@@ -36,7 +36,7 @@
 - **Conditional integration / clamping anti-windup** and output saturation $[u_{\min}, u_{\max}]$.
 - **Per-update PID diagnostics:** Python returns `PIDResult(output, p, i, d)`; C offers `pid_update_with_terms()` while retaining `pid_update()`.
 - **Configurable precision macro** (`PIDDY_REAL`, defaulting to `double`; override with `-DPIDDY_REAL=float` for MCUs without double-precision FPUs).
-- **Python wheels** bundle the `ctypes` C backend for Windows x64, Linux x64, and macOS universal2 (Intel and Apple Silicon), with a universal pure-Python wheel for unsupported targets.
+- **Python wheels** bundle the `ctypes` C backend for Windows x64 and Linux x64. macOS and other platforms use the universal pure-Python fallback wheel.
 - **Transparent pure-Python fallback** when no bundled library is available; installing the universal wheel needs no compiler.
 - **Four-layer mathematically grounded `pytest` suite** (analytical, plant-in-the-loop, safety invariants, C–Python parity).
 
@@ -77,7 +77,7 @@ The package metadata targets version **0.3.0**.
 pip install piddy
 ```
 
-On a supported platform, the matching wheel loads the C backend from inside the installed `piddy` package. Check the selected backend with `piddy.get_backend_name()`. Unsupported platforms can use the universal wheel and transparently run the pure-Python implementation. Ordinary local builds produce the universal fallback wheel. To build a native wheel locally, set `PIDDY_BUILD_NATIVE=1` before running `uv build --wheel` and make a C compiler available.
+On Windows x64 and Linux x64, the matching wheel loads the C backend from inside the installed `piddy` package. macOS and unsupported platforms use the universal wheel and run the pure-Python implementation. Check the selected backend with `piddy.get_backend_name()`. Ordinary local builds produce the universal fallback wheel. To build a native wheel locally, set `PIDDY_BUILD_NATIVE=1` before running `uv build --wheel` and make a C compiler available.
 
 ### Desktop C/C++ (CMake `FetchContent` or Drop-In)
 

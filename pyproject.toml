@@ -26,9 +26,6 @@ archs = ["x86_64"]
 [tool.cibuildwheel.windows]
 archs = ["AMD64"]
 
-[tool.cibuildwheel.macos]
-archs = ["universal2"]
-
 [dependency-groups]
 dev = [
     "pre-commit",

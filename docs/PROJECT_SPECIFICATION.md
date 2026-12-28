@@ -66,14 +66,14 @@ An MIT-licensed, CI-verified `piddy` repository ready for PyPI publication, Plat
 - Bumpless `pid_reset()` and safe handling of `dt <= 0` (no `NaN`/`Inf` propagation).
 - Python package (`src/piddy/`) with package-relative `ctypes` C binding and pure-Python fallback (`requires-python = ">=3.12"`).
 - Multi-platform packaging metadata: `CMakeLists.txt`, `library.json`, `library.properties`, `pyproject.toml`.
-- Platform-specific Python wheels bundling the C backend for Windows x64, Linux x64, and macOS universal2 (Intel and Apple Silicon), plus a universal pure-Python fallback wheel.
+- Platform-specific Python wheels bundling the C backend for Windows x64 and Linux x64, plus a universal pure-Python wheel used on macOS and unsupported platforms.
 - Four-layer mathematically grounded `pytest` suite.
 - Minimal GitHub Actions CI workflow (C compilation + `ruff format`, `ruff check`, `pyright`, `pytest`).
 
 ### In Scope (v0.3.0 Python Packaging)
 
-- Build native wheels for Windows x64, Linux x64, and one macOS universal2 wheel covering Intel and Apple Silicon.
-- Publish a universal pure-Python wheel for unsupported targets.
+- Build native wheels for Windows x64 and Linux x64.
+- Publish a universal pure-Python wheel for macOS and unsupported targets.
 - Verify native backend loading and C/Python result parity from installed wheels.
 
 ### Out of Scope (v0.1.0)
@@ -117,7 +117,7 @@ An MIT-licensed, CI-verified `piddy` repository ready for PyPI publication, Plat
 | FR-008 | The C core shall expose a configurable precision macro `PIDDY_REAL` (defaulting to `double`) via `typedef PIDDY_REAL pid_real_t;`.                                                                             | Medium   | Test / Inspection   |
 | FR-009 | The Python package shall expose `PIDController` backed by `ctypes` when the compiled C shared library is available and transparently fall back to a pure-Python implementation otherwise.                      | High     | Test                |
 | FR-010 | Each Python update shall return the clamped output and the resulting P, I, and D contributions; the C API shall provide these values through `pid_update_with_terms()` while retaining `pid_update()`. | High     | Test                |
-| FR-011 | Platform wheels shall bundle the C shared library inside the installed `piddy` package for Windows x64, Linux x64, and macOS universal2; a universal fallback wheel shall remain available.               | High     | Installed-wheel CI  |
+| FR-011 | Platform wheels shall bundle the C shared library inside the installed `piddy` package for Windows x64 and Linux x64; a universal pure-Python wheel shall support macOS and unsupported platforms.          | High     | Installed-wheel CI  |
 
 ## 3.2. Non-Functional Requirements
 
@@ -330,7 +330,8 @@ Automated four-layer verification executed via `pytest` (both locally and in Git
 | TST-006 | FR-007          | Pass `dt = 0`, `dt = -0.01`, and zero gains                                       | No division by zero, `NaN`, or `Inf` propagation                                          | Pending |
 | TST-007 | FR-001..FR-005  | Plant-in-the-loop (1st-order RC/thermal & 2nd-order mass-spring-damper)           | Zero steady-state error with $K_i>0$; higher $K_d$ lowers overshoot; disturbance rejected | Pending |
 | TST-008 | FR-009, NFR-002 | Run Layers 1–3 on both compiled C (`ctypes`) and pure-Python fallback             | `math.isclose(c_out, py_out, rel_tol=1e-12, abs_tol=1e-12)`                               | Pending |
-| TST-009 | FR-011          | Install built platform wheels and check backend availability and parity           | Backend loads from installed package; output and P/I/D match fallback at `1e-12`         | Pending |
+| TST-009 | FR-011          | Install built native wheels and check backend availability and parity              | Windows/Linux backend loads; output and P/I/D match fallback at `1e-12`                  | Pending |
+| TST-010 | FR-011          | Install universal wheel and check fallback behavior                                | Universal wheel installs and reports `Pure Python`, including on macOS                   | Pending |
 
 ## 7.3. Validation Criteria
 
@@ -353,7 +354,7 @@ C–Python parity tolerance: `1e-12` (`double`), `1e-5` (`float`). Static qualit
 | FR-007         | Safe `dt <= 0`            | `src/piddy.c`                        | TST-006                   |
 | FR-008         | `PIDDY_REAL` macro        | `src/piddy.h`                        | TST-008                   |
 | FR-009         | Python wrapper + fallback | `src/piddy/pid.py`                   | TST-008                   |
-| FR-011         | Native wheel packaging    | `setup.py`, CI and release workflows | TST-009                   |
+| FR-011         | Native wheel packaging    | `setup.py`, CI and release workflows | TST-009, TST-010          |
 
 ---
 
@@ -438,6 +439,7 @@ _To be completed after v0.1.0 implementation and verification._
 | 1.1.0   | 2026-12-28 | Project Owner | Added platform wheel packaging requirement and validation. |
 | 1.2.0   | 2026-12-28 | Project Owner | Set the native wheel release target to v0.3.0. |
 | 1.3.0   | 2026-12-28 | Project Owner | Consolidated macOS builds into one universal2 wheel job. |
+| 1.4.0   | 2026-12-28 | Project Owner | Dropped the macOS native wheel; macOS uses the universal fallback. |
 
 ---
 
